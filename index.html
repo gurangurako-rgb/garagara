@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>1日1回！ガラガラ抽選</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: #fff8e7;
+    text-align: center;
+    padding: 30px 16px;
+    margin: 0;
+    color: #333;
+  }
+  .card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 20px;
+    max-width: 400px;
+    margin: 0 auto;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+  h1 { font-size: 22px; margin: 0 0 8px; color: #e65100; }
+  p { font-size: 14px; color: #666; margin: 0 0 24px; }
+  .wheel {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 24px;
+    border-radius: 50%;
+    background: #ffe082;
+    border: 8px solid #ffb300;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    transition: transform 1.2s ease-out;
+  }
+  .spin {
+    transform: rotate(1080deg);
+  }
+  button {
+    background: #ff6f00;
+    color: #fff;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 36px;
+    font-size: 18px;
+    font-weight: bold;
+    width: 100%;
+    max-width: 280px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(255,111,0,0.3);
+  }
+  button:disabled {
+    background: #ccc;
+    box-shadow: none;
+  }
+  #result {
+    margin-top: 24px;
+    padding: 16px;
+    border-radius: 12px;
+    background: #f9f9f9;
+    display: none;
+  }
+  .prize { font-size: 20px; font-weight: bold; margin-bottom: 8px; }
+  .keyword-box {
+    background: #fff3e0;
+    border: 2px dashed #ff9800;
+    padding: 10px;
+    border-radius: 8px;
+    margin: 12px 0;
+    font-size: 18px;
+    font-weight: bold;
+    color: #e65100;
+  }
+  .copy-btn {
+    background: #06c755;
+    padding: 10px 20px;
+    font-size: 14px;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🎉 1日1回！ガラガラ抽選</h1>
+    <p>毎日1回まわせます！当たりが出たら<br>合言葉を公式LINEに送ってね</p>
+    <div id="wheel" class="wheel">🎱</div>
+    <button id="drawBtn" onclick="draw()">ガラガラを回す！</button>
+    <div id="result"></div>
+  </div>
+
+<script>
+// ★景品・合言葉・確率（%）はここで調整できます
+const prizes = [
+  { name: "🏆 1等：500円引き", keyword: "あたり500", rate: 5, ball: "🟡" },
+  { name: "🥈 2等：200円引き", keyword: "あたり200", rate: 20, ball: "🔴" },
+  { name: "🥉 3等：100円引き", keyword: "あたり100", rate: 35, ball: "🔵" },
+  { name: "😢 はずれ…また明日！", keyword: "", rate: 40, ball: "⚪" }
+];
+
+const today = new Date().toLocaleDateString("ja-JP");
+const savedDate = localStorage.getItem("garagara_date");
+const savedResult = localStorage.getItem("garagara_result");
+
+window.onload = function() {
+  if (savedDate === today && savedResult) {
+    const p = JSON.parse(savedResult);
+    showResult(p, true);
+    document.getElementById("drawBtn").disabled = true;
+    document.getElementById("drawBtn").innerText = "今日はもう引きました";
+  }
+};
+
+function draw() {
+  const btn = document.getElementById("drawBtn");
+  const wheel = document.getElementById("wheel");
+  btn.disabled = true;
+  btn.innerText = "ガラガラ中…";
+  wheel.classList.add("spin");
+
+  setTimeout(() => {
+    const rand = Math.random() * 100;
+    let sum = 0;
+    let selected = prizes[prizes.length - 1];
+    for (const p of prizes) {
+      sum += p.rate;
+      if (rand <= sum) {
+        selected = p;
+        break;
+      }
+    }
+    wheel.innerText = selected.ball;
+    localStorage.setItem("garagara_date", today);
+    localStorage.setItem("garagara_result", JSON.stringify(selected));
+    showResult(selected, false);
+    btn.innerText = "今日はもう引きました";
+  }, 1200);
+}
+
+function showResult(p, isAlready) {
+  const res = document.getElementById("result");
+  document.getElementById("wheel").innerText = p.ball;
+  let html = `<div class="prize">${p.name}</div>`;
+  if (isAlready) {
+    html += `<div style="font-size:12px;color:#888;margin-bottom:8px;">※本日の結果です</div>`;
+  }
+  if (p.keyword) {
+    html += `<div>下の合言葉をコピーして<br>公式LINEのトークに送ってね！</div>
+             <div class="keyword-box" id="kw">${p.keyword}</div>
+             <button class="copy-btn" onclick="copyKw('${p.keyword}')">合言葉をコピーする</button>`;
+  } else {
+    html += `<div style="font-size:14px;color:#666;">また明日チャレンジしてね！</div>`;
+  }
+  res.innerHTML = html;
+  res.style.display = "block";
+}
+
+function copyKw(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    alert("合言葉「" + text + "」をコピーしました！\nLINEに戻って貼り付けて送ってね！");
+  });
+}
+</script>
+</body>
+</html>
